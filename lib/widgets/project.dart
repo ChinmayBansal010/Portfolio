@@ -1,12 +1,10 @@
 // ignore_for_file: unused_import
 
-import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:portfolio/constants/colors.dart';
 import 'package:portfolio/constants/project_data.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:vector_math/vector_math_64.dart' as v;
 
 class ProjectSection extends StatelessWidget {
   const ProjectSection({super.key, required this.navbarKey});
@@ -120,8 +118,8 @@ class _ProjectSectionHeader extends StatelessWidget {
               color: AppColors.textPrimary,
             ),
             children: const [
-              TextSpan(text: 'Things I\n'),
-              TextSpan(text: "built."),
+              TextSpan(text: 'Selected\n'),
+              TextSpan(text: "projects."),
             ],
           ),
         ),
@@ -129,7 +127,7 @@ class _ProjectSectionHeader extends StatelessWidget {
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560),
           child: Text(
-            'A curated selection of AI, computer vision, and software engineering projects — built around real workflows, thoughtful architecture, and practical execution.',
+            'Three core projects across computer vision, decision intelligence, and developer infrastructure, followed by selected applied-AI work.',
             style: TextStyle(
               color: AppColors.textSecondary,
               fontSize: isCompact ? 15 : 17,
@@ -167,31 +165,8 @@ class _FeaturedProjectCard extends StatefulWidget {
   State<_FeaturedProjectCard> createState() => _FeaturedProjectCardState();
 }
 
-class _FeaturedProjectCardState extends State<_FeaturedProjectCard>
-    with SingleTickerProviderStateMixin {
+class _FeaturedProjectCardState extends State<_FeaturedProjectCard> {
   bool _isHovered = false;
-  Offset _mousePos = Offset.zero;
-  late AnimationController _glowController;
-  late Animation<double> _glowAnimation;
-
-  @override
-  void initState() {
-    super.initState();
-    _glowController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 2000),
-    )..repeat(reverse: true);
-    _glowAnimation = CurvedAnimation(
-      parent: _glowController,
-      curve: Curves.easeInOut,
-    );
-  }
-
-  @override
-  void dispose() {
-    _glowController.dispose();
-    super.dispose();
-  }
 
   Future<void> _launch() async {
     final uri = Uri.parse(widget.url);
@@ -202,153 +177,59 @@ class _FeaturedProjectCardState extends State<_FeaturedProjectCard>
 
   @override
   Widget build(BuildContext context) {
-    final double rotateX =
-    _isHovered ? (_mousePos.dy - 0.5) * -0.06 : 0;
-    final double rotateY =
-    _isHovered ? (_mousePos.dx - 0.5) * 0.06 : 0;
-
-    // Accent colors cycle per project for variety
-    final accentColors = [
-      AppColors.accent,
-      const Color(0xFF06B6D4),
-      const Color(0xFFA78BFA),
-      const Color(0xFFF472B6),
-    ];
-    final cardAccent = accentColors[widget.index % accentColors.length];
+    final cardAccent = AppColors.accent;
 
     return MouseRegion(
       onEnter: (_) => setState(() => _isHovered = true),
-      onExit: (_) => setState(() {
-        _isHovered = false;
-        _mousePos = Offset.zero;
-      }),
-      onHover: (e) {
-        final box = context.findRenderObject() as RenderBox;
-        final local = box.globalToLocal(e.position);
-        setState(() {
-          _mousePos = Offset(
-            local.dx / box.size.width,
-            local.dy / box.size.height,
-          );
-        });
-      },
+      onExit: (_) => setState(() => _isHovered = false),
       cursor: SystemMouseCursors.click,
       child: GestureDetector(
         onTap: _launch,
-        child: TweenAnimationBuilder<v.Vector3>(
-          duration: const Duration(milliseconds: 250),
-          tween: Tween(
-            begin: v.Vector3.zero(),
-            end: v.Vector3(rotateX, rotateY, 0),
-          ),
-          builder: (context, rot, child) => Transform(
-            transform: Matrix4.identity()
-              ..setEntry(3, 2, 0.0008)
-              ..rotateX(rot.x)
-              ..rotateY(rot.y),
-            alignment: Alignment.center,
-            child: child,
-          ),
-          child: AnimatedBuilder(
-            animation: _glowAnimation,
-            builder: (context, child) {
-              return AnimatedContainer(
-                duration: const Duration(milliseconds: 320),
-                curve: Curves.easeOutCubic,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(
-                    color: _isHovered
-                        ? cardAccent.withValues(alpha: 0.55)
-                        : AppColors.borderStrong.withValues(alpha: 0.45),
-                    width: 1.5,
-                  ),
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: _isHovered
-                        ? [
-                      AppColors.surface,
-                      AppColors.backgroundElevated,
-                    ]
-                        : [
-                      AppColors.surfaceGlass,
-                      AppColors.backgroundElevated,
-                    ],
-                  ),
-                  boxShadow: _isHovered
-                      ? [
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: _isHovered
+                  ? cardAccent.withValues(alpha: 0.55)
+                  : AppColors.border.withValues(alpha: 0.8),
+              width: 1,
+            ),
+            boxShadow: _isHovered
+                ? [
                     BoxShadow(
-                      color: cardAccent.withValues(alpha: 0.18),
-                      blurRadius: 60,
-                      spreadRadius: -8,
-                      offset: const Offset(0, 24),
+                      color: Colors.black.withValues(alpha: 0.16),
+                      blurRadius: 24,
+                      offset: const Offset(0, 10),
                     ),
                   ]
-                      : [],
-                ),
-                child: child,
-              );
-            },
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(24),
-              child: Stack(
-                children: [
-                  // Reactive mouse-follow spotlight
-                  if (_isHovered)
-                    Positioned(
-                      left: _mousePos.dx *
-                          (MediaQuery.of(context).size.width.clamp(
-                            0,
-                            1240,
-                          ) -
-                              200) -
-                          100,
-                      top: _mousePos.dy * 300 - 100,
-                      child: IgnorePointer(
-                        child: Container(
-                          width: 300,
-                          height: 300,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: RadialGradient(
-                              colors: [
-                                cardAccent.withValues(alpha: 0.07),
-                                Colors.transparent,
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-
-                  Padding(
-                    padding: EdgeInsets.all(widget.isCompact ? 24 : 36),
-                    child: widget.isCompact
-                        ? _CardBodyCompact(
-                      index: widget.index,
-                      title: widget.title,
-                      description: widget.description,
-                      demoUrl: widget.demoUrl,
-                      icon: widget.icon,
-                      tags: widget.tags,
-                      isHovered: _isHovered,
-                      cardAccent: cardAccent,
-                    )
-                        : _CardBodyDesktop(
-                      index: widget.index,
-                      title: widget.title,
-                      description: widget.description,
-                      demoUrl: widget.demoUrl,
-                      icon: widget.icon,
-                      tags: widget.tags,
-                      isHovered: _isHovered,
-                      cardAccent: cardAccent,
-                    ),
+                : const [],
+          ),
+          child: Padding(
+            padding: EdgeInsets.all(widget.isCompact ? 22 : 32),
+            child: widget.isCompact
+                ? _CardBodyCompact(
+                    index: widget.index,
+                    title: widget.title,
+                    description: widget.description,
+                    demoUrl: widget.demoUrl,
+                    icon: widget.icon,
+                    tags: widget.tags,
+                    isHovered: _isHovered,
+                    cardAccent: cardAccent,
+                  )
+                : _CardBodyDesktop(
+                    index: widget.index,
+                    title: widget.title,
+                    description: widget.description,
+                    demoUrl: widget.demoUrl,
+                    icon: widget.icon,
+                    tags: widget.tags,
+                    isHovered: _isHovered,
+                    cardAccent: cardAccent,
                   ),
-                ],
-              ),
-            ),
           ),
         ),
       ),
