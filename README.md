@@ -72,3 +72,28 @@ flutter run
 ## 🙌 Credits
 
 Built with ❤️ using **Flutter & Dart**.
+
+
+## 🌐 Web deployment
+
+The portfolio is a Flutter Web application. Netlify is configured through `netlify.toml` to:
+
+- Install or reuse the stable Flutter SDK.
+- Run `flutter pub get`.
+- Build the production site with `flutter build web --release`.
+- Publish the generated `build/web` directory.
+
+Connect this GitHub repository to a Netlify site and set the production branch to `main`. Netlify will then build and deploy each new push automatically.
+
+## ✅ Continuous integration
+
+GitHub Actions runs on pushes and pull requests targeting `main`. The workflow installs Flutter, runs `flutter analyze`, executes the test suite, builds the production web bundle, and uploads the build as an artifact.
+
+Run the same checks locally:
+
+```bash
+flutter pub get
+flutter analyze
+flutter test
+flutter build web --release
+```
