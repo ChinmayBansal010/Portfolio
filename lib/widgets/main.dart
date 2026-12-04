@@ -536,7 +536,7 @@ class _StatusCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            'Research-led.\\nBuilt for use.',
+            'Research-led.\nBuilt for use.',
             style: TextStyle(
               color: AppColors.textPrimary,
               fontSize: 28,
