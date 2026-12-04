@@ -45,6 +45,7 @@ class ProjectSection extends StatelessWidget {
                     title: project['title'] as String,
                     description: project['description'] as String,
                     url: project['url'] as String,
+                    demoUrl: project['demoUrl'] as String?,
                     icon: project['icon'] as IconData,
                     tags: (project['tags'] as List<dynamic>).cast<String>(),
                     isCompact: isCompact,
@@ -147,6 +148,7 @@ class _FeaturedProjectCard extends StatefulWidget {
     required this.title,
     required this.description,
     required this.url,
+    this.demoUrl,
     required this.icon,
     required this.tags,
     required this.isCompact,
@@ -156,6 +158,7 @@ class _FeaturedProjectCard extends StatefulWidget {
   final String title;
   final String description;
   final String url;
+  final String? demoUrl;
   final IconData icon;
   final List<String> tags;
   final bool isCompact;
@@ -326,6 +329,7 @@ class _FeaturedProjectCardState extends State<_FeaturedProjectCard>
                       index: widget.index,
                       title: widget.title,
                       description: widget.description,
+                      demoUrl: widget.demoUrl,
                       icon: widget.icon,
                       tags: widget.tags,
                       isHovered: _isHovered,
@@ -335,6 +339,7 @@ class _FeaturedProjectCardState extends State<_FeaturedProjectCard>
                       index: widget.index,
                       title: widget.title,
                       description: widget.description,
+                      demoUrl: widget.demoUrl,
                       icon: widget.icon,
                       tags: widget.tags,
                       isHovered: _isHovered,
@@ -357,6 +362,7 @@ class _CardBodyDesktop extends StatelessWidget {
     required this.index,
     required this.title,
     required this.description,
+    this.demoUrl,
     required this.icon,
     required this.tags,
     required this.isHovered,
@@ -366,6 +372,7 @@ class _CardBodyDesktop extends StatelessWidget {
   final int index;
   final String title;
   final String description;
+  final String? demoUrl;
   final IconData icon;
   final List<String> tags;
   final bool isHovered;
@@ -539,6 +546,10 @@ class _CardBodyDesktop extends StatelessWidget {
 
                 // Tech stack
                 _TechStack(tags: tags, isHovered: isHovered, accent: cardAccent),
+                if (demoUrl != null) ...[
+                  const SizedBox(height: 22),
+                  _DemoButton(url: demoUrl!),
+                ],
               ],
             ),
           ),
@@ -554,6 +565,7 @@ class _CardBodyCompact extends StatelessWidget {
     required this.index,
     required this.title,
     required this.description,
+    this.demoUrl,
     required this.icon,
     required this.tags,
     required this.isHovered,
@@ -563,6 +575,7 @@ class _CardBodyCompact extends StatelessWidget {
   final int index;
   final String title;
   final String description;
+  final String? demoUrl;
   final IconData icon;
   final List<String> tags;
   final bool isHovered;
@@ -629,7 +642,43 @@ class _CardBodyCompact extends StatelessWidget {
         ),
         const SizedBox(height: 20),
         _TechStack(tags: tags, isHovered: isHovered, accent: cardAccent),
+        if (demoUrl != null) ...[
+          const SizedBox(height: 20),
+          _DemoButton(url: demoUrl!),
+        ],
       ],
+    );
+  }
+}
+
+class _DemoButton extends StatelessWidget {
+  const _DemoButton({required this.url});
+
+  final String url;
+
+  Future<void> _launch() async {
+    final uri = Uri.parse(url);
+    if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+      throw Exception('Could not launch $url');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: OutlinedButton.icon(
+        onPressed: _launch,
+        icon: const Icon(Icons.open_in_new_rounded, size: 16),
+        label: const Text('Live demo'),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.accent,
+          side: BorderSide(color: AppColors.accent.withValues(alpha: 0.45)),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          textStyle: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+      ),
     );
   }
 }
