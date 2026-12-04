@@ -493,26 +493,6 @@ class _StarFieldPainter extends CustomPainter {
   bool shouldRepaint(_StarFieldPainter old) => true;
 }
 
-class _ConstellationNode {
-  late double x, y, vx, vy, depth;
-  final _rng = Random();
-
-  _ConstellationNode() {
-    x = _rng.nextDouble();
-    y = _rng.nextDouble();
-    vx = (_rng.nextDouble() - 0.5) * 0.00008;
-    vy = (_rng.nextDouble() - 0.5) * 0.00008;
-    depth = _rng.nextDouble();
-  }
-
-  void update() {
-    x = (x + vx).clamp(0.0, 1.0);
-    y = (y + vy).clamp(0.0, 1.0);
-    if (x <= 0 || x >= 1) vx = -vx;
-    if (y <= 0 || y >= 1) vy = -vy;
-  }
-}
-
 class _WideContent extends StatelessWidget {
   const _WideContent({required this.intro, required this.progress});
   final AnimationController intro;
