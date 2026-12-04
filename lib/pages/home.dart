@@ -4,6 +4,8 @@ import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter_animate/flutter_animate.dart';
+import 'package:lottie/lottie.dart';
 import 'package:portfolio/constants/colors.dart';
 import 'package:portfolio/constants/frosted_header.dart';
 import 'package:portfolio/constants/nav_items.dart';
@@ -17,6 +19,11 @@ import 'package:portfolio/widgets/header_mobile.dart';
 import 'package:portfolio/widgets/main.dart';
 import 'package:portfolio/widgets/project.dart';
 import 'package:portfolio/widgets/skill.dart';
+
+double _easeInOutCubic(double t) {
+  t = t.clamp(0.0, 1.0);
+  return t < 0.5 ? 4 * t * t * t : 1 - pow(-2 * t + 2, 3) / 2;
+}
 
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
@@ -32,21 +39,23 @@ class _HomeShellState extends State<HomeShell> with TickerProviderStateMixin {
   final ValueNotifier<int> _currentActiveNavIndex = ValueNotifier<int>(0);
   bool _isScrollingProgrammatically = false;
 
+  late final AnimationController _bootIntro;
   late final AnimationController _bootProgress;
   late final AnimationController _reveal;
   bool _revealStarted = false;
   bool _splashDone = false;
 
 
-  static const _contentReadyDelay = Duration(milliseconds: 900);
-  static const _revealLength = Duration(milliseconds: 700);
+  static const _contentReadyDelay = Duration(milliseconds: 3200);
+  static const _revealLength = Duration(milliseconds: 1400);
 
   @override
   void initState() {
     super.initState();
     scrollController.addListener(_onScroll);
 
-    _bootProgress = AnimationController(vsync: this, duration: const Duration(milliseconds: 850))..forward();
+    _bootIntro = AnimationController(vsync: this, duration: const Duration(milliseconds: 1200))..forward();
+    _bootProgress = AnimationController(vsync: this, duration: const Duration(milliseconds: 2800))..forward();
     _reveal = AnimationController(vsync: this, duration: _revealLength);
 
 
@@ -111,6 +120,7 @@ class _HomeShellState extends State<HomeShell> with TickerProviderStateMixin {
     scrollController.removeListener(_onScroll);
     scrollController.dispose();
     _currentActiveNavIndex.dispose();
+    _bootIntro.dispose();
     _bootProgress.dispose();
     _reveal.dispose();
     super.dispose();
@@ -139,7 +149,7 @@ class _HomeShellState extends State<HomeShell> with TickerProviderStateMixin {
               Positioned.fill(
                 child: _CinematicStarField(
                   scrollController: scrollController,
-                  particleCount: isDesktop ? 36 : 18,
+                  particleCount: isDesktop ? 110 : 55,
                 ),
               ),
 
@@ -159,12 +169,12 @@ class _HomeShellState extends State<HomeShell> with TickerProviderStateMixin {
                         children: [
                           SizedBox(height: isDesktop ? 104 : 92, key: navbarKeys[0]),
                           MainSection(navbarKeys: navbarKeys, scrollController: scrollController),
-                          const _PlanetTransition(number: '01', label: 'CAPABILITIES', title: 'The toolkit', accent: Color(0xFF70C7C0)),
-                          _PlanetEnvironment(variant: 0, child: SkillSection(navbarKey: navbarKeys[1])),
-                          const _PlanetTransition(number: '02', label: 'SELECTED WORK', title: 'Built and shipped', accent: Color(0xFF9AABF5)),
-                          _PlanetEnvironment(variant: 1, child: ProjectSection(navbarKey: navbarKeys[2])),
-                          const _PlanetTransition(number: '03', label: 'CONTACT', title: 'Start a conversation', accent: Color(0xFFD2B18A)),
-                          _PlanetEnvironment(variant: 2, child: GetInTouchSection(navbarKey: navbarKeys[3])),
+                          const SizedBox(height: 120),
+                          SkillSection(navbarKey: navbarKeys[1]),
+                          const SizedBox(height: 80),
+                          ProjectSection(navbarKey: navbarKeys[2]),
+                          const SizedBox(height: 80),
+                          GetInTouchSection(navbarKey: navbarKeys[3]),
                           const SizedBox(height: 16),
                           const Footer(),
                         ],
@@ -184,7 +194,15 @@ class _HomeShellState extends State<HomeShell> with TickerProviderStateMixin {
                         final fade = 1.0 - Curves.easeIn.transform(_reveal.value);
                         return Opacity(opacity: fade, child: child);
                       },
-                      child: _SplashContent(progress: _bootProgress),
+                      child: isDesktop
+                          ? _WideContent(
+                        intro: _bootIntro,
+                        progress: _bootProgress,
+                      )
+                          : _NarrowContent(
+                        intro: _bootIntro,
+                        progress: _bootProgress,
+                      ),
                     ),
                   ),
                 ),
@@ -323,6 +341,100 @@ class _NebulaPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_NebulaPainter old) => old.t != t || old.scrollOffset != scrollOffset;
+}
+
+class _PerspectiveGridPainterWidget extends StatefulWidget {
+  final ScrollController scrollController;
+  const _PerspectiveGridPainterWidget({required this.scrollController});
+  @override
+  State<_PerspectiveGridPainterWidget> createState() => _PerspectiveGridPainterWidgetState();
+}
+
+class _PerspectiveGridPainterWidgetState extends State<_PerspectiveGridPainterWidget> with SingleTickerProviderStateMixin {
+  late Ticker _ticker;
+  double _t = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _ticker = createTicker((elapsed) {
+      if (mounted) setState(() => _t = elapsed.inMilliseconds / 1000.0);
+    })..start();
+  }
+
+  @override
+  void dispose() {
+    _ticker.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: widget.scrollController,
+      builder: (context, _) {
+        final offset = (widget.scrollController.hasClients && widget.scrollController.position.hasContentDimensions)
+            ? widget.scrollController.offset
+            : 0.0;
+        return CustomPaint(painter: _PerspectiveGridPainter(scrollOffset: offset, t: _t), size: Size.infinite);
+      },
+    );
+  }
+}
+
+class _PerspectiveGridPainter extends CustomPainter {
+  final double scrollOffset;
+  final double t;
+  _PerspectiveGridPainter({required this.scrollOffset, required this.t});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final vanishX = size.width / 2;
+    final vanishY = size.height * 0.68;
+    final scroll = scrollOffset * 0.001;
+    const lineCount = 14;
+    final pulse = 0.5 + 0.5 * sin(t * 0.35);
+    final linePaint = Paint()..strokeWidth = 0.5;
+
+    for (int i = 0; i <= lineCount; i++) {
+      final lt = i / lineCount;
+      final endX = (lt - 0.5) * size.width * 2.4;
+      final alpha = (0.024 + 0.016 * sin(scroll + i * 0.4)) * (0.75 + 0.25 * pulse);
+      final grad = ui.Gradient.linear(
+        Offset(vanishX, vanishY),
+        Offset(vanishX + endX, size.height),
+        [const Color(0x00000000), Color.fromRGBO(108, 99, 255, alpha), const Color(0x00000000)],
+        [0.0, 0.5, 1.0],
+      );
+      linePaint.shader = grad;
+      canvas.drawLine(Offset(vanishX, vanishY), Offset(vanishX + endX, size.height), linePaint);
+    }
+
+    for (int row = 1; row <= 9; row++) {
+      final r = row / 9;
+      final ease = _easeInOutCubic(r * r);
+      final y = vanishY + (size.height - vanishY) * ease;
+      final xSpan = size.width * 1.2 * ease;
+      final alpha = (0.018 + 0.01 * sin(scroll * 2 + row * 0.5)) * (1 - (y - vanishY) / (size.height - vanishY) * 0.4);
+      final grad = ui.Gradient.linear(
+        Offset(vanishX - xSpan, y),
+        Offset(vanishX + xSpan, y),
+        [const Color(0x00000000), Color.fromRGBO(108, 99, 255, alpha), Color.fromRGBO(108, 99, 255, alpha), const Color(0x00000000)],
+        [0.0, 0.15, 0.85, 1.0],
+      );
+      linePaint.shader = grad;
+      canvas.drawLine(Offset(vanishX - xSpan, y), Offset(vanishX + xSpan, y), linePaint);
+    }
+
+    final glow = ui.Gradient.radial(Offset(vanishX, vanishY), 140, [
+      Color.fromRGBO(108, 99, 255, 0.05 * (0.6 + 0.4 * pulse)),
+      Colors.transparent,
+    ]);
+    canvas.drawCircle(Offset(vanishX, vanishY), 140, Paint()..shader = glow);
+  }
+
+  @override
+  bool shouldRepaint(_PerspectiveGridPainter old) => old.scrollOffset != scrollOffset || old.t != t;
 }
 
 class _StarParticle {
@@ -475,236 +587,785 @@ class _StarFieldPainter extends CustomPainter {
   bool shouldRepaint(_StarFieldPainter old) => true;
 }
 
+class _ConstellationNode {
+  late double x, y, vx, vy, depth;
+  final _rng = Random();
 
-class _SplashContent extends StatelessWidget {
-  const _SplashContent({required this.progress});
-  final AnimationController progress;
+  _ConstellationNode() {
+    x = _rng.nextDouble();
+    y = _rng.nextDouble();
+    vx = (_rng.nextDouble() - 0.5) * 0.00008;
+    vy = (_rng.nextDouble() - 0.5) * 0.00008;
+    depth = _rng.nextDouble();
+  }
+
+  void update() {
+    x = (x + vx).clamp(0.0, 1.0);
+    y = (y + vy).clamp(0.0, 1.0);
+    if (x <= 0 || x >= 1) vx = -vx;
+    if (y <= 0 || y >= 1) vy = -vy;
+  }
+}
+
+class _ConstellationLayer extends StatefulWidget {
+  final ScrollController scrollController;
+  final int nodeCount;
+  const _ConstellationLayer({required this.scrollController, this.nodeCount = 50});
+  @override
+  State<_ConstellationLayer> createState() => _ConstellationLayerState();
+}
+
+class _ConstellationLayerState extends State<_ConstellationLayer> with SingleTickerProviderStateMixin {
+  late List<_ConstellationNode> _nodes;
+  late Ticker _ticker;
+  double _mouseX = 0.5, _mouseY = 0.5;
+
+  @override
+  void initState() {
+    super.initState();
+    _nodes = List.generate(widget.nodeCount, (_) => _ConstellationNode());
+    _ticker = createTicker((_) {
+      if (!mounted) return;
+      for (final n in _nodes) {
+        n.update();
+      }
+      setState(() {});
+    })..start();
+  }
+
+  @override
+  void dispose() {
+    _ticker.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final compact = MediaQuery.sizeOf(context).width < 760;
-    return Center(
-      child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: compact ? 28 : 48),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 760),
-          child: AnimatedBuilder(
-            animation: progress,
-            builder: (context, _) => Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(width: 28, height: 2, color: AppColors.accent),
-                    const SizedBox(width: 12),
-                    Text(
-                      'CHINMAY BANSAL  /  PORTFOLIO',
-                      style: TextStyle(
-                        color: AppColors.textMuted,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 2.1,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 28),
-                Text(
-                  'Engineering intelligent systems.',
-                  style: TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: compact ? 38 : 64,
-                    fontWeight: FontWeight.w800,
-                    height: 1.02,
-                    letterSpacing: compact ? -1.7 : -2.8,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 500),
-                  child: Text(
-                    'Computer vision, applied AI and software built for real-world use.',
-                    style: TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: compact ? 14 : 16,
-                      height: 1.65,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 34),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(2),
-                  child: SizedBox(
-                    width: compact ? 180 : 240,
-                    height: 2,
-                    child: Stack(
-                      children: [
-                        Positioned.fill(
-                          child: ColoredBox(color: AppColors.borderStrong.withValues(alpha: 0.35)),
-                        ),
-                        FractionallySizedBox(
-                          widthFactor: progress.value,
-                          child: const ColoredBox(color: AppColors.accent),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
+    return Listener(
+      onPointerHover: (e) {
+        final size = MediaQuery.sizeOf(context);
+        _mouseX = e.localPosition.dx / size.width;
+        _mouseY = e.localPosition.dy / size.height;
+      },
+      child: IgnorePointer(
+        child: CustomPaint(
+          painter: _ConstellationPainterFull(nodes: _nodes, mouseX: _mouseX, mouseY: _mouseY),
+          size: Size.infinite,
         ),
       ),
     );
   }
 }
 
-class _PlanetEnvironment extends StatelessWidget {
-  const _PlanetEnvironment({required this.variant, required this.child});
-  final int variant;
-  final Widget child;
+class _ConstellationPainterFull extends CustomPainter {
+  final List<_ConstellationNode> nodes;
+  final double mouseX, mouseY;
+  static const maxDist = 100.0;
+  _ConstellationPainterFull({required this.nodes, required this.mouseX, required this.mouseY});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final linePaint = Paint()..strokeWidth = 0.6;
+    final dotPaint = Paint()..style = PaintingStyle.fill;
+    final maxDistSq = maxDist * maxDist;
+    final mxPx = mouseX * size.width;
+    final myPx = mouseY * size.height;
+    final positions = nodes.map((n) => Offset(n.x * size.width, n.y * size.height)).toList();
+
+    for (int i = 0; i < positions.length; i++) {
+      final a = positions[i];
+      final depthDim = 0.5 + 0.5 * nodes[i].depth;
+
+      for (int j = i + 1; j < positions.length; j++) {
+        final b = positions[j];
+        final dx = b.dx - a.dx, dy = b.dy - a.dy;
+        final distSq = dx * dx + dy * dy;
+        if (distSq <= maxDistSq) {
+          final alpha = (1 - sqrt(distSq) / maxDist) * 0.07 * depthDim;
+          linePaint.color = Color.fromRGBO(167, 139, 250, alpha);
+          canvas.drawLine(a, b, linePaint);
+        }
+      }
+
+      final cdx = a.dx - mxPx, cdy = a.dy - myPx;
+      final cDistSq = cdx * cdx + cdy * cdy;
+      if (cDistSq <= (maxDist * 1.8) * (maxDist * 1.8)) {
+        final cDist = sqrt(cDistSq);
+        final alpha = (1 - cDist / (maxDist * 1.8)) * 0.22;
+        linePaint.color = Color.fromRGBO(108, 99, 255, alpha);
+        canvas.drawLine(a, Offset(mxPx, myPx), linePaint);
+      }
+
+      dotPaint.color = Color.fromRGBO(167, 139, 250, 0.16 * depthDim);
+      canvas.drawCircle(a, nodes[i].vx.abs() * 50000 + 0.9, dotPaint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_ConstellationPainterFull old) => true;
+}
+
+class _WideContent extends StatelessWidget {
+  const _WideContent({required this.intro, required this.progress});
+  final AnimationController intro;
+  final AnimationController progress;
 
   @override
   Widget build(BuildContext context) {
-    final colors = switch (variant) {
-      0 => const [Color(0xFF0B1A27), Color(0xFF0A1422), Color(0xFF08111F)],
-      1 => const [Color(0xFF11182B), Color(0xFF0D1728), Color(0xFF08111F)],
-      _ => const [Color(0xFF171A27), Color(0xFF101827), Color(0xFF08111F)],
-    };
-    final glow = switch (variant) {
-      0 => const Color(0xFF4FB7AC),
-      1 => const Color(0xFF788CEB),
-      _ => const Color(0xFFC69B70),
-    };
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: colors),
-      ),
-      child: Stack(
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 72),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Positioned(
-            top: 0,
-            right: -100,
-            child: IgnorePointer(
-              child: Container(
-                width: 360,
-                height: 360,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(colors: [glow.withValues(alpha: 0.075), Colors.transparent]),
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            bottom: 0,
-            left: -120,
-            child: IgnorePointer(
-              child: Container(
-                width: 320,
-                height: 320,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(colors: [glow.withValues(alpha: 0.045), Colors.transparent]),
-                ),
-              ),
-            ),
-          ),
-          child,
+          Expanded(flex: 5, child: _LeftStatement(intro: intro, progress: progress)),
+          const SizedBox(width: 56),
+          Expanded(flex: 5, child: _RightVisual(intro: intro, progress: progress)),
         ],
       ),
     );
   }
 }
 
-class _PlanetTransition extends StatelessWidget {
-  const _PlanetTransition({
-    required this.number,
-    required this.label,
-    required this.title,
-    required this.accent,
-  });
-  final String number;
-  final String label;
-  final String title;
-  final Color accent;
+class _NarrowContent extends StatelessWidget {
+  const _NarrowContent({required this.intro, required this.progress});
+  final AnimationController intro;
+  final AnimationController progress;
 
   @override
   Widget build(BuildContext context) {
-    final compact = MediaQuery.sizeOf(context).width < 720;
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.fromLTRB(24, compact ? 42 : 58, 24, compact ? 34 : 48),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            AppColors.background,
-            Color.lerp(AppColors.background, accent, 0.055)!,
-            AppColors.background,
-          ],
-        ),
+    return SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 48),
+      child: Column(
+        children: [
+          _LeftStatement(intro: intro, progress: progress, centered: true),
+          const SizedBox(height: 40),
+          _RightVisual(intro: intro, progress: progress, compact: true),
+        ],
       ),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1240),
-          child: Row(
+    );
+  }
+}
+
+class _LeftStatement extends StatelessWidget {
+  const _LeftStatement({required this.intro, required this.progress, this.centered = false});
+  final AnimationController intro;
+  final AnimationController progress;
+  final bool centered;
+
+  Widget _stagger(Widget child, double from, {Offset slide = const Offset(0, 0.10)}) {
+    final anim = CurvedAnimation(parent: intro, curve: Interval(from, 1.0, curve: Curves.easeOutCubic));
+    return FadeTransition(
+      opacity: anim,
+      child: SlideTransition(position: Tween(begin: slide, end: Offset.zero).animate(anim), child: child),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final align = centered ? CrossAxisAlignment.center : CrossAxisAlignment.start;
+    final textAlign = centered ? TextAlign.center : TextAlign.start;
+
+    return Column(
+      crossAxisAlignment: align,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _stagger(
+          Row(
+            mainAxisAlignment: centered ? MainAxisAlignment.center : MainAxisAlignment.start,
             children: [
               Container(
-                width: compact ? 38 : 46,
-                height: compact ? 38 : 46,
+                width: 7,
+                height: 7,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  border: Border.all(color: accent.withValues(alpha: 0.55)),
-                  color: accent.withValues(alpha: 0.07),
-                ),
-                child: Center(
-                  child: Container(
-                    width: 6,
-                    height: 6,
-                    decoration: BoxDecoration(shape: BoxShape.circle, color: accent),
-                  ),
+                  color: const Color(0xFF22C55E),
+                  boxShadow: [BoxShadow(color: const Color(0xFF22C55E).withValues(alpha: 0.55), blurRadius: 8, spreadRadius: 1)],
                 ),
               ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '$number  /  $label',
-                      style: TextStyle(color: accent, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 2),
+              const SizedBox(width: 9),
+              Text(
+                'CHINMAY BANSAL  ·  AVAILABLE',
+                style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, letterSpacing: 2.2, color: AppColors.textMuted),
+              ),
+            ],
+          ),
+          0.0,
+        ),
+        const SizedBox(height: 24),
+        _stagger(
+          Text(
+            'Computer vision\n& AI systems\nthat ship.',
+            textAlign: textAlign,
+            style: TextStyle(fontSize: 58, fontWeight: FontWeight.w900, height: 0.96, letterSpacing: -2.2, color: AppColors.textPrimary),
+          ),
+          0.07,
+          slide: const Offset(0, 0.08),
+        ),
+        const SizedBox(height: 22),
+        _stagger(
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: Text(
+              'Real-time perception · deep learning · ROS · inference APIs',
+              textAlign: textAlign,
+              style: TextStyle(fontSize: 14.5, color: AppColors.textMuted, height: 1.62, letterSpacing: 0.1),
+            ),
+          ),
+          0.16,
+        ),
+        const SizedBox(height: 32),
+        _stagger(_TerminalLog(progress: progress), 0.26),
+        const SizedBox(height: 28),
+        _stagger(_ProgressBar(progress: progress, centered: centered), 0.38),
+      ],
+    );
+  }
+}
+
+class _TerminalLog extends StatelessWidget {
+  const _TerminalLog({required this.progress});
+  final AnimationController progress;
+
+  static const _logs = [
+    ('[Vision]', 'Initializing perception graph'),
+    ('[Models]', 'Loading inference nodes'),
+    ('[ROS]', 'Linking robot channels'),
+    ('[APIs]', 'Securing transport layer'),
+    ('[UI]', 'Rendering interactive shell'),
+    ('[Ready]', 'Portfolio system online'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      decoration: BoxDecoration(
+        color: Colors.black.withValues(alpha: 0.30),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.accent.withValues(alpha: 0.12)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              _dot(const Color(0xFFFF5F56)),
+              const SizedBox(width: 6),
+              _dot(const Color(0xFFFFBD2E)),
+              const SizedBox(width: 6),
+              _dot(const Color(0xFF27C93F)),
+              const SizedBox(width: 12),
+              Text('boot.sh', style: TextStyle(fontSize: 10, color: AppColors.textMuted, fontFamily: 'monospace')),
+            ],
+          ),
+          const SizedBox(height: 10),
+          AnimatedBuilder(
+            animation: progress,
+            builder: (_, __) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: _logs.asMap().entries.map((e) {
+                  final i = e.key;
+                  final entry = e.value;
+                  final threshold = i / (_logs.length + 1);
+                  final visible = progress.value >= threshold;
+                  if (!visible) return const SizedBox.shrink();
+                  final isLast = i == _logs.length - 1;
+                  return Padding(
+                    padding: EdgeInsets.only(bottom: i < _logs.length - 1 ? 5 : 0),
+                    child: Row(
+                      children: [
+                        Text(
+                          isLast ? '✓ ' : '› ',
+                          style: TextStyle(
+                            color: isLast ? const Color(0xFF22C55E) : AppColors.accent,
+                            fontFamily: 'monospace',
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(
+                          entry.$1,
+                          style: TextStyle(
+                            color: isLast ? const Color(0xFF22C55E) : AppColors.accent.withValues(alpha: 0.7),
+                            fontFamily: 'monospace',
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            entry.$2,
+                            style: TextStyle(
+                              color: isLast ? const Color(0xFF22C55E).withValues(alpha: 0.8) : AppColors.textMuted,
+                              fontFamily: 'monospace',
+                              fontSize: 11,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 5),
-                    Text(
-                      title,
-                      style: TextStyle(
-                        color: AppColors.textPrimary,
-                        fontSize: compact ? 19 : 24,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.5,
+                  );
+                }).toList(),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _dot(Color color) =>
+      Container(width: 9, height: 9, decoration: BoxDecoration(shape: BoxShape.circle, color: color.withValues(alpha: 0.7)));
+}
+
+class _ProgressBar extends StatelessWidget {
+  const _ProgressBar({required this.progress, this.centered = false});
+  final AnimationController progress;
+  final bool centered;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: progress,
+      builder: (_, __) {
+        final pct = (progress.value * 100).round();
+        return Column(
+          crossAxisAlignment: centered ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: centered ? MainAxisAlignment.center : MainAxisAlignment.start,
+              children: [
+                Text('Loading', style: TextStyle(fontSize: 11, color: AppColors.textMuted, fontFamily: 'monospace')),
+                const SizedBox(width: 8),
+                Text('$pct%', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppColors.accent, fontFamily: 'monospace')),
+              ],
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: centered ? double.infinity : 300,
+              height: 2,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(1),
+                child: Stack(
+                  children: [
+                    Container(color: AppColors.borderStrong.withValues(alpha: 0.25)),
+                    FractionallySizedBox(
+                      alignment: Alignment.centerLeft,
+                      widthFactor: progress.value,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          gradient: AppColors.accentGradientStrong,
+                          boxShadow: [BoxShadow(color: AppColors.accent.withValues(alpha: 0.5), blurRadius: 6)],
+                        ),
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(width: 18),
-              Expanded(
-                flex: compact ? 1 : 2,
-                child: Container(
-                  height: 1,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(colors: [accent.withValues(alpha: 0.5), Colors.transparent]),
-                  ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _RightVisual extends StatelessWidget {
+  const _RightVisual({
+    required this.intro,
+    required this.progress,
+    this.compact = false,
+  });
+  final AnimationController intro;
+  final AnimationController progress;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final anim = CurvedAnimation(parent: intro, curve: const Interval(0.12, 1.0, curve: Curves.easeOutCubic));
+    final orbSz = compact ? 240.0 : 340.0;
+
+    return FadeTransition(
+      opacity: anim,
+      child: SlideTransition(
+        position: Tween(begin: const Offset(0.05, 0), end: Offset.zero).animate(anim),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Center(
+              child: SizedBox(
+                width: orbSz,
+                height: orbSz,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    AnimatedBuilder(
+                      animation: progress,
+                      builder: (_, __) {
+                        final a = progress.value * 2 * pi;
+                        final r = orbSz * 0.44;
+                        return Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            _floatNode('Vision', a, r),
+                            _floatNode('Models', a + 2.09, r),
+                            _floatNode('ROS', a + 4.19, r),
+                          ],
+                        );
+                      },
+                    ),
+                  ],
                 ),
               ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 24),
+            const _StatusRow(),
+          ],
         ),
       ),
     );
   }
+
+  Widget _floatNode(String label, double angle, double radius) {
+    return Transform.translate(
+      offset: Offset(cos(angle) * radius, sin(angle) * radius),
+      child: _OrbitalChip(label: label),
+    );
+  }
+}
+
+class _OrbitalChip extends StatelessWidget {
+  const _OrbitalChip({required this.label});
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: AppColors.background.withValues(alpha: 0.88),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: AppColors.accent.withValues(alpha: 0.28)),
+        boxShadow: [BoxShadow(color: AppColors.accent.withValues(alpha: 0.10), blurRadius: 10)],
+      ),
+      child: Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textPrimary, letterSpacing: 0.2)),
+    );
+  }
+}
+
+class _StatusRow extends StatelessWidget {
+  const _StatusRow();
+
+  @override
+  Widget build(BuildContext context) {
+    const items = [('MODE', 'VISION'), ('STACK', 'ROS · ML'), ('STATE', 'LIVE')];
+    return Row(
+      children: items.asMap().entries.map((e) {
+        final i = e.key;
+        final item = e.value;
+        return Expanded(
+          child: Row(
+            children: [
+              if (i > 0)
+                Container(width: 1, height: 28, margin: const EdgeInsets.symmetric(horizontal: 12), color: AppColors.borderStrong.withValues(alpha: 0.25)),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Text(item.$1, style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: AppColors.textMuted, letterSpacing: 1.5, fontFamily: 'monospace')),
+                    const SizedBox(height: 3),
+                    Text(item.$2, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.textPrimary, letterSpacing: 0.2)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      }).toList(),
+    );
+  }
+}
+
+class LottieSectionSeparator extends StatelessWidget {
+  const LottieSectionSeparator({super.key, this.repeat = true});
+
+  final bool repeat;
+
+  @override
+  Widget build(BuildContext context) {
+    final sw = MediaQuery.sizeOf(context).width;
+    final lineWidth = sw < 720 ? sw * 0.86 : min(sw * 0.9, 1180.0);
+    final lottieWidth = sw < 720 ? sw * 0.62 : 760.0;
+
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: sw < 720 ? 18 : 22),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Container(
+            width: lineWidth,
+            height: 1,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  Colors.transparent,
+                  AppColors.borderStrong.withValues(alpha: 0.4),
+                  AppColors.accentSoft,
+                  AppColors.borderStrong.withValues(alpha: 0.4),
+                  Colors.transparent,
+                ],
+              ),
+            ),
+          ),
+          Opacity(
+            opacity: 0.5,
+            child: Lottie.asset(
+              'assets/animations/section_separator.json',
+              width: lottieWidth,
+              height: 88,
+              repeat: repeat,
+              fit: BoxFit.contain,
+            ),
+          ),
+          Container(
+            width: 12,
+            height: 12,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: RadialGradient(
+                colors: [
+                  AppColors.accent,
+                  AppColors.accentSoft.withValues(alpha: 0.4),
+                ],
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.accent.withValues(alpha: 0.7),
+                  blurRadius: 20,
+                  spreadRadius: 3,
+                ),
+              ],
+            ),
+          )
+              .animate(onPlay: (c) => c.repeat(reverse: true))
+              .scale(
+            begin: const Offset(0.8, 0.8),
+            end: const Offset(1.3, 1.3),
+            duration: 1200.ms,
+            curve: Curves.easeInOut,
+          )
+              .then()
+              .shimmer(
+            duration: 1800.ms,
+            color: AppColors.accentSoft.withValues(alpha: 0.6),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class InteractiveConstellationBackground extends StatefulWidget {
+  const InteractiveConstellationBackground({super.key});
+
+  @override
+  State<InteractiveConstellationBackground> createState() =>
+      _InteractiveConstellationBackgroundState();
+}
+
+class _InteractiveConstellationBackgroundState extends State<InteractiveConstellationBackground>
+    with SingleTickerProviderStateMixin {
+  late Ticker _ticker;
+  late List<_StarLayer> _starLayers;
+  final Random _random = Random();
+  Offset _pointerPosition = const Offset(0.5, 0.5);
+  double _lastInitializedWidth = 0.0;
+
+  @override
+  void initState() {
+    super.initState();
+    _starLayers = [];
+    _ticker = createTicker((_) {
+      if (!mounted) return;
+      setState(() {
+        for (var layer in _starLayers) {
+          layer.updatePositions();
+        }
+      });
+    })..start();
+  }
+
+  @override
+  void dispose() {
+    _ticker.dispose();
+    super.dispose();
+  }
+
+  void _reinitializeLayersIfNeeded(Size size) {
+    if ((size.width - _lastInitializedWidth).abs() < 10 && _starLayers.isNotEmpty) return;
+    _starLayers = List.generate(
+      3,
+          (i) => _StarLayer(
+        layerIndex: i,
+        dotCount: _calcDotCount(size.width, i),
+        random: _random,
+      ),
+    );
+    _lastInitializedWidth = size.width;
+  }
+
+  int _calcDotCount(double width, int layerIndex) {
+    final scale = (width / 400.0).clamp(1.0, 4.0);
+    final count = (30.0 * sqrt(scale)).round();
+    return (count / (layerIndex + 1)).round() + (layerIndex * 15);
+  }
+
+  void _updatePointer(PointerEvent event, Size size) {
+    if (!mounted) return;
+    setState(() {
+      _pointerPosition = Offset(
+        (event.localPosition.dx / size.width).clamp(0.0, 1.0),
+        (event.localPosition.dy / size.height).clamp(0.0, 1.0),
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final size = constraints.biggest;
+        _reinitializeLayersIfNeeded(size);
+        return Listener(
+          onPointerHover: (e) => _updatePointer(e, size),
+          onPointerMove: (e) => _updatePointer(e, size),
+          child: IgnorePointer(
+            child: Stack(
+              children: [
+                ..._starLayers.map(
+                      (layer) => Positioned.fill(
+                    child: CustomPaint(
+                      painter: _ConstellationSubPainter(
+                        dots: layer.dots,
+                        maxConnectionDistance: _calcConnectionDist(size.width, layer.layerIndex),
+                        pointerPosition: _pointerPosition,
+                        layerIndex: layer.layerIndex,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _Dot {
+  double x, y, vx, vy, radius;
+  _Dot({required this.x, required this.y, required this.vx, required this.vy, required this.radius});
+
+  void updatePosition() {
+    x = (x + vx).clamp(0.0, 1.0);
+    y = (y + vy).clamp(0.0, 1.0);
+    if (x <= 0 || x >= 1) vx = -vx;
+    if (y <= 0 || y >= 1) vy = -vy;
+  }
+}
+
+class _StarLayer {
+  final int layerIndex;
+  final List<_Dot> dots;
+
+  _StarLayer({required this.layerIndex, required int dotCount, required Random random})
+      : dots = List.generate(
+    dotCount,
+        (_) => _Dot(
+      x: random.nextDouble(),
+      y: random.nextDouble(),
+      vx: (random.nextDouble() - 0.5) * 0.0001 * (layerIndex + 1),
+      vy: (random.nextDouble() - 0.5) * 0.0001 * (layerIndex + 1),
+      radius: random.nextDouble() * (1 + layerIndex) + 0.9,
+    ),
+  );
+
+  void updatePositions() {
+    for (final d in dots) {
+      d.updatePosition();
+    }
+  }
+}
+
+double _calcConnectionDist(double width, int layerIndex) =>
+    (120 * sqrt((width / 400.0).clamp(1.0, 2.0))) / (layerIndex + 1);
+
+class _ConstellationSubPainter extends CustomPainter {
+  final List<_Dot> dots;
+  final double maxConnectionDistance;
+  final Offset pointerPosition;
+  final int layerIndex;
+
+  _ConstellationSubPainter({
+    required this.dots,
+    required this.maxConnectionDistance,
+    required this.pointerPosition,
+    required this.layerIndex,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final parallaxFactor = 0.05 * (layerIndex + 1);
+    final px = Offset(
+      (pointerPosition.dx - 0.5) * parallaxFactor,
+      (pointerPosition.dy - 0.5) * parallaxFactor,
+    );
+    final dotPaint = Paint()..style = PaintingStyle.fill;
+    final linePaint = Paint()..strokeWidth = 0.8;
+    final maxDistSq = maxConnectionDistance * maxConnectionDistance;
+
+    final positions = dots
+        .map((d) => Offset(
+      (d.x + px.dx) * size.width,
+      (d.y + px.dy) * size.height,
+    ))
+        .toList();
+
+    for (int i = 0; i < positions.length; i++) {
+      dotPaint.color =
+          AppColors.textSecondary.withValues(alpha: (0.7 - layerIndex * 0.18).clamp(0.15, 0.7));
+      canvas.drawCircle(positions[i], dots[i].radius, dotPaint);
+    }
+
+    for (int i = 0; i < positions.length; i++) {
+      for (int j = i + 1; j < positions.length; j++) {
+        final dx = positions[j].dx - positions[i].dx;
+        final dy = positions[j].dy - positions[i].dy;
+        final distSq = dx * dx + dy * dy;
+        if (distSq <= maxDistSq) {
+          final alpha = (1 - sqrt(distSq) / maxConnectionDistance) * 0.35;
+          linePaint.color = AppColors.borderStrong.withValues(alpha: alpha);
+          canvas.drawLine(positions[i], positions[j], linePaint);
+        }
+      }
+    }
+
+    final mxPx = Offset(pointerPosition.dx * size.width, pointerPosition.dy * size.height);
+    for (int i = 0; i < positions.length; i++) {
+      final dx = positions[i].dx - mxPx.dx;
+      final dy = positions[i].dy - mxPx.dy;
+      final distSq = dx * dx + dy * dy;
+      if (distSq <= maxDistSq) {
+        final alpha = (1 - sqrt(distSq) / maxConnectionDistance) * 0.5;
+        linePaint.color = AppColors.accentSoft.withValues(alpha: alpha);
+        canvas.drawLine(mxPx, positions[i], linePaint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ConstellationSubPainter old) => true;
 }
