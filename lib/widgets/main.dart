@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:portfolio/constants/colors.dart';
 import 'package:portfolio/constants/navigation_helper.dart';
 import 'package:portfolio/constants/project_data.dart';
@@ -505,7 +504,7 @@ class _MetricsRow extends StatelessWidget {
 
 // ── Status card — right panel ─────────────────────────────────────────────────
 class _StatusCard extends StatelessWidget {
-  const _StatusCard({super.key});
+  const _StatusCard();
 
   @override
   Widget build(BuildContext context) {
