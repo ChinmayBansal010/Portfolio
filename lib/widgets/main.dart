@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:portfolio/constants/colors.dart';
 import 'package:portfolio/constants/navigation_helper.dart';
 import 'package:portfolio/constants/project_data.dart';
