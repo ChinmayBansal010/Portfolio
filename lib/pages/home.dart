@@ -19,7 +19,6 @@ import 'package:portfolio/widgets/header_mobile.dart';
 import 'package:portfolio/widgets/main.dart';
 import 'package:portfolio/widgets/project.dart';
 import 'package:portfolio/widgets/skill.dart';
-import 'package:portfolio/widgets/black_hole_orb.dart';
 
 double _easeInOutCubic(double t) {
   t = t.clamp(0.0, 1.0);
@@ -46,12 +45,6 @@ class _HomeShellState extends State<HomeShell> with TickerProviderStateMixin {
   bool _revealStarted = false;
   bool _splashDone = false;
 
-  final GlobalKey _stackKey = GlobalKey();
-  final GlobalKey _splashOrbAnchorKey = GlobalKey();
-  Rect? _splashOrbRect;
-  late final Ticker _measureTicker;
-  late final Ticker _orbTimeTicker;
-  double _orbTime = 0;
 
   static const _contentReadyDelay = Duration(milliseconds: 3200);
   static const _revealLength = Duration(milliseconds: 1400);
@@ -65,10 +58,6 @@ class _HomeShellState extends State<HomeShell> with TickerProviderStateMixin {
     _bootProgress = AnimationController(vsync: this, duration: const Duration(milliseconds: 2800))..forward();
     _reveal = AnimationController(vsync: this, duration: _revealLength);
 
-    _measureTicker = createTicker((_) => _measureSplashOrb())..start();
-    _orbTimeTicker = createTicker((elapsed) {
-      if (mounted) setState(() => _orbTime = elapsed.inMilliseconds / 1000.0);
-    })..start();
 
     Future.delayed(_contentReadyDelay, () async {
       if (!mounted) return;
@@ -76,30 +65,7 @@ class _HomeShellState extends State<HomeShell> with TickerProviderStateMixin {
       await _reveal.forward();
       if (!mounted) return;
       setState(() => _splashDone = true);
-      _measureTicker.stop();
     });
-  }
-
-  void _measureSplashOrb() {
-    if (_reveal.isCompleted) return;
-    final anchorCtx = _splashOrbAnchorKey.currentContext;
-    final stackCtx = _stackKey.currentContext;
-    if (anchorCtx == null || stackCtx == null) return;
-    final anchorBox = anchorCtx.findRenderObject() as RenderBox?;
-    final stackBox = stackCtx.findRenderObject() as RenderBox?;
-    if (anchorBox == null || stackBox == null || !anchorBox.attached) return;
-    final topLeft = anchorBox.localToGlobal(Offset.zero, ancestor: stackBox);
-    final rect = topLeft & anchorBox.size;
-    if (_splashOrbRect != rect) {
-      setState(() => _splashOrbRect = rect);
-    }
-  }
-
-  Rect _homeOrbRect(Size stackSize, double scrollProgress, double bobX, double bobY) {
-    final diameter = stackSize.shortestSide * 0.62;
-    final centerX = stackSize.width * 0.85 - (scrollProgress * stackSize.width * 0.12) + bobX;
-    final centerY = stackSize.height * 0.24 + (scrollProgress * stackSize.height * 0.52) + bobY;
-    return Rect.fromCenter(center: Offset(centerX, centerY), width: diameter, height: diameter);
   }
 
   void _onScroll() {
@@ -157,8 +123,6 @@ class _HomeShellState extends State<HomeShell> with TickerProviderStateMixin {
     _bootIntro.dispose();
     _bootProgress.dispose();
     _reveal.dispose();
-    _measureTicker.dispose();
-    _orbTimeTicker.dispose();
     super.dispose();
   }
 
@@ -179,46 +143,14 @@ class _HomeShellState extends State<HomeShell> with TickerProviderStateMixin {
             },
           ),
           body: Stack(
-            key: _stackKey,
             children: [
               Positioned.fill(child: const _DeepSpaceWash()),
               Positioned.fill(child: _NebulaBackground(scrollController: scrollController)),
-              Positioned.fill(child: _PerspectiveGridPainterWidget(scrollController: scrollController)),
               Positioned.fill(
                 child: _CinematicStarField(
                   scrollController: scrollController,
-                  particleCount: isDesktop ? 700 : 300,
+                  particleCount: isDesktop ? 110 : 55,
                 ),
-              ),
-
-              AnimatedBuilder(
-                animation: Listenable.merge([_reveal, scrollController]),
-                builder: (context, _) {
-                  final size = constraints.biggest;
-                  final hasScroll = scrollController.hasClients && scrollController.position.hasContentDimensions;
-                  final offset = hasScroll ? scrollController.offset : 0.0;
-                  final maxScroll = hasScroll && scrollController.position.maxScrollExtent > 0
-                      ? scrollController.position.maxScrollExtent
-                      : 1.0;
-                  final rawProgress = (offset / maxScroll).clamp(0.0, 1.0);
-                  final scrollProgress = _splashDone ? _easeInOutCubic(rawProgress) : 0.0;
-                  final bobX = sin(_orbTime * 0.12) * size.width * 0.012;
-                  final bobY = cos(_orbTime * 0.09) * size.height * 0.01;
-
-                  final homeRect = _homeOrbRect(size, scrollProgress, bobX, bobY);
-
-                  if (_splashDone) {
-                    return Positioned.fromRect(rect: homeRect, child: const BlackHoleOrb());
-                  }
-                  final fromRect = _splashOrbRect ?? homeRect;
-                  final t = Curves.easeInOutCubic.transform(_reveal.value);
-                  final rect = Rect.lerp(fromRect, homeRect, t)!;
-                  return Positioned.fromRect(rect: rect, child: const BlackHoleOrb());
-                },
-              ),
-
-              Positioned.fill(
-                child: _ConstellationLayer(scrollController: scrollController, nodeCount: isDesktop ? 60 : 30),
               ),
 
               Positioned.fill(
@@ -266,12 +198,10 @@ class _HomeShellState extends State<HomeShell> with TickerProviderStateMixin {
                           ? _WideContent(
                         intro: _bootIntro,
                         progress: _bootProgress,
-                        orbAnchorKey: _splashOrbAnchorKey,
                       )
                           : _NarrowContent(
                         intro: _bootIntro,
                         progress: _bootProgress,
-                        orbAnchorKey: _splashOrbAnchorKey,
                       ),
                     ),
                   ),
@@ -776,10 +706,9 @@ class _ConstellationPainterFull extends CustomPainter {
 }
 
 class _WideContent extends StatelessWidget {
-  const _WideContent({required this.intro, required this.progress, required this.orbAnchorKey});
+  const _WideContent({required this.intro, required this.progress});
   final AnimationController intro;
   final AnimationController progress;
-  final GlobalKey orbAnchorKey;
 
   @override
   Widget build(BuildContext context) {
@@ -790,7 +719,7 @@ class _WideContent extends StatelessWidget {
         children: [
           Expanded(flex: 5, child: _LeftStatement(intro: intro, progress: progress)),
           const SizedBox(width: 56),
-          Expanded(flex: 5, child: _RightVisual(intro: intro, progress: progress, orbAnchorKey: orbAnchorKey)),
+          Expanded(flex: 5, child: _RightVisual(intro: intro, progress: progress)),
         ],
       ),
     );
@@ -798,10 +727,9 @@ class _WideContent extends StatelessWidget {
 }
 
 class _NarrowContent extends StatelessWidget {
-  const _NarrowContent({required this.intro, required this.progress, required this.orbAnchorKey});
+  const _NarrowContent({required this.intro, required this.progress});
   final AnimationController intro;
   final AnimationController progress;
-  final GlobalKey orbAnchorKey;
 
   @override
   Widget build(BuildContext context) {
@@ -811,7 +739,7 @@ class _NarrowContent extends StatelessWidget {
         children: [
           _LeftStatement(intro: intro, progress: progress, centered: true),
           const SizedBox(height: 40),
-          _RightVisual(intro: intro, progress: progress, orbAnchorKey: orbAnchorKey, compact: true),
+          _RightVisual(intro: intro, progress: progress, compact: true),
         ],
       ),
     );
@@ -1048,12 +976,10 @@ class _RightVisual extends StatelessWidget {
   const _RightVisual({
     required this.intro,
     required this.progress,
-    required this.orbAnchorKey,
     this.compact = false,
   });
   final AnimationController intro;
   final AnimationController progress;
-  final GlobalKey orbAnchorKey;
   final bool compact;
 
   @override
@@ -1075,7 +1001,6 @@ class _RightVisual extends StatelessWidget {
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
-                    Positioned.fill(child: SizedBox(key: orbAnchorKey)),
                     AnimatedBuilder(
                       animation: progress,
                       builder: (_, __) {
