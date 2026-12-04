@@ -2,7 +2,7 @@
 // main.dart
 // ─────────────────────────────────────────────────────────────────────────
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'dart:ui';
 import 'package:portfolio/constants/colors.dart';
 import 'package:portfolio/pages/home.dart'; // now exports HomeShell
@@ -34,7 +34,9 @@ class MyApp extends StatelessWidget {
           displayColor: AppColors.textPrimary,
         ),
       ),
-      builder: (context, child) => _AppCursorShell(child: child ?? const SizedBox.shrink()),
+      builder: (context, child) => MaterialUiCompatibilityBridge(
+        child: _AppCursorShell(child: child ?? const SizedBox.shrink()),
+      ),
       // No second route. Splash is now an overlay state inside HomeShell,
       // so there is never a Navigator transition to fade/cut through.
       home: const HomeShell(),
