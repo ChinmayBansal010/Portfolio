@@ -34,8 +34,8 @@ class MyApp extends StatelessWidget {
           displayColor: AppColors.textPrimary,
         ),
       ),
-      builder: (context, child) => MaterialUiCompatibilityBridge(
-        child: _AppCursorShell(child: child ?? const SizedBox.shrink()),
+      builder: (context, child) => _AppCursorShell(
+        child: child ?? const SizedBox.shrink(),
       ),
       // No second route. Splash is now an overlay state inside HomeShell,
       // so there is never a Navigator transition to fade/cut through.
