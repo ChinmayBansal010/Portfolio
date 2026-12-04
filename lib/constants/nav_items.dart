@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 final List<String> navTitles = ['Home', 'AI Stack', 'Projects', 'Contact'];
 
