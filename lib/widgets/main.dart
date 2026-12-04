@@ -235,7 +235,7 @@ class _LeftContent extends StatelessWidget {
               ),
               const SizedBox(width: 10),
               Text(
-                'AI ENGINEER  ·  COMPUTER VISION  ·  ROS',
+                'AI / ML ENGINEERING  ·  COMPUTER VISION  ·  GENERATIVE AI',
                 style: TextStyle(
                   color: AppColors.textMuted,
                   fontSize: 11,
@@ -272,7 +272,7 @@ class _LeftContent extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 540),
             child: Text(
-              'Building perception systems, training pipelines, and inference APIs that make ML usable in production.',
+              'Building intelligent products across computer vision, applied machine learning, and AI-powered systems — from research prototypes to usable applications.',
               style: TextStyle(
                 color: AppColors.textSecondary,
                 fontSize: isMobile ? 15 : 16.5,
