@@ -18,7 +18,7 @@ void main() {
         expect(
           url.startsWith('https://github.com/ChinmayBansal010/'),
           isTrue,
-          reason: '${project['title']} must link to the owner's public GitHub repository.',
+          reason: 'Every featured project must link to the owner\'s public GitHub repository.',
         );
       }
     });
