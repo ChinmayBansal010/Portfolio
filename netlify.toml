@@ -1,0 +1,11 @@
+[build]
+  command = "bash scripts/netlify_build.sh"
+  publish = "build/web"
+
+[build.environment]
+  FLUTTER_SUPPRESS_ANALYTICS = "true"
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
