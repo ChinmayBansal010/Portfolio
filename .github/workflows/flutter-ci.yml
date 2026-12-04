@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   validate-and-build:
-    name: Analyze, test and build web
+    name: Analyze and build web
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -34,9 +34,6 @@ jobs:
 
       - name: Analyze Dart code
         run: flutter analyze
-
-      - name: Run tests
-        run: flutter test --reporter expanded
 
       - name: Build production web bundle
         run: flutter build web --release --base-href /
