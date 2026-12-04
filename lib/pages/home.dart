@@ -19,11 +19,6 @@ import 'package:portfolio/widgets/main.dart';
 import 'package:portfolio/widgets/project.dart';
 import 'package:portfolio/widgets/skill.dart';
 
-double _easeInOutCubic(double t) {
-  t = t.clamp(0.0, 1.0);
-  return t < 0.5 ? 4 * t * t * t : 1 - pow(-2 * t + 2, 3) / 2;
-}
-
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
 
@@ -145,7 +140,7 @@ class _HomeShellState extends State<HomeShell> with TickerProviderStateMixin {
               Positioned.fill(
                 child: _CinematicStarField(
                   scrollController: scrollController,
-                  particleCount: isDesktop ? 110 : 55,
+                  particleCount: isDesktop ? 36 : 18,
                 ),
               ),
 
