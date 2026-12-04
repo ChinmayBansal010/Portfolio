@@ -129,7 +129,7 @@ class _ProjectSectionHeader extends StatelessWidget {
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560),
           child: Text(
-            'Interface thinking, backend structure, intelligent behavior — each project is implementation-heavy and built to be used.',
+            'A curated selection of AI, computer vision, and software engineering projects — built around real workflows, thoughtful architecture, and practical execution.',
             style: TextStyle(
               color: AppColors.textSecondary,
               fontSize: isCompact ? 15 : 17,
