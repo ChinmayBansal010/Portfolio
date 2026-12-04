@@ -1,8 +1,6 @@
 import 'dart:async';
-import 'dart:math';
 
 import 'package:flutter/material.dart';
-import 'package:vector_math/vector_math_64.dart' as v;
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:portfolio/constants/colors.dart';
 import 'package:portfolio/constants/navigation_helper.dart';
@@ -80,14 +78,8 @@ class _MainSectionState extends State<MainSection>
         final exit = Curves.easeInOutQuart
             .transform((scroll / 600.0).clamp(0.0, 1.0));
 
-        final matrix = Matrix4.identity()
-          ..setEntry(3, 2, 0.0007)
-          ..translateByVector3(v.Vector3(0.0, exit * -100.0, exit * 600.0))
-          ..rotateX(exit * -14.0 * pi / 180.0);
-
-        return Transform(
-          transform: matrix,
-          alignment: Alignment.center,
+        return Transform.translate(
+          offset: Offset(0, exit * -36),
           child: Opacity(
             opacity: (1.0 - exit * 1.4).clamp(0.0, 1.0),
             child: Padding(
@@ -158,7 +150,6 @@ class _DesktopLayout extends StatelessWidget {
 class _MobileLayout extends StatelessWidget {
   const _MobileLayout({
     required this.stagger,
-    required this.orbit,
     required this.navbarKeys,
   });
 
@@ -167,7 +158,6 @@ class _MobileLayout extends StatelessWidget {
   required double from,
   Offset slide,
   }) stagger;
-  final AnimationController orbit;
   final List<GlobalKey> navbarKeys;
 
   @override
@@ -179,7 +169,7 @@ class _MobileLayout extends StatelessWidget {
         const SizedBox(height: 36),
         stagger(
           from: 0.5,
-          child: _StatusCard(orbit: orbit),
+          child: const _StatusCard(),
         ),
       ],
     );
