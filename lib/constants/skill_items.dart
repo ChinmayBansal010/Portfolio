@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 const String skillSectionTitle =
     'Artificial intelligence, computer vision, backend systems, robotics, and intelligent product engineering.';
